@@ -19,7 +19,7 @@ export default function DemoChat() {
   const [texto, setTexto] = useState("");
   const [esperando, setEsperando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const finRef = useRef<HTMLDivElement>(null);
+  const listaRef = useRef<HTMLDivElement>(null);
 
   // Recupera la conversación si el visitante recarga la página.
   useEffect(() => {
@@ -30,7 +30,10 @@ export default function DemoChat() {
   }, []);
 
   useEffect(() => {
-    finRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // Se mueve la lista, no la página: scrollIntoView dejaba la respuesta
+    // larga a medias y en el celular movía toda la pantalla.
+    const lista = listaRef.current;
+    if (lista) lista.scrollTo({ top: lista.scrollHeight, behavior: "smooth" });
   }, [mensajes, esperando]);
 
   async function enviar(contenido: string) {
@@ -97,7 +100,7 @@ export default function DemoChat() {
         )}
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
+      <div ref={listaRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {mensajes.length === 0 && !esperando && (
           <div className="space-y-3 py-6 text-center">
             <p className="text-sm text-zinc-400">Escribí como lo harías por WhatsApp, o probá con:</p>
@@ -138,7 +141,6 @@ export default function DemoChat() {
             </div>
           </div>
         )}
-        <div ref={finRef} />
       </div>
 
       {error && (
