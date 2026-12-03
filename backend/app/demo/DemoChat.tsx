@@ -31,9 +31,10 @@ export default function DemoChat() {
 
   useEffect(() => {
     // Se mueve la lista, no la página: scrollIntoView dejaba la respuesta
-    // larga a medias y en el celular movía toda la pantalla.
+    // larga a medias y en el celular movía toda la pantalla. Sin animación:
+    // el desplazamiento suave quedaba cortado cuando llegaba otro cambio.
     const lista = listaRef.current;
-    if (lista) lista.scrollTo({ top: lista.scrollHeight, behavior: "smooth" });
+    if (lista) lista.scrollTop = lista.scrollHeight;
   }, [mensajes, esperando]);
 
   async function enviar(contenido: string) {
