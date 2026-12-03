@@ -2,19 +2,14 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import MensajeFormateado from "@/components/MensajeFormateado";
+import type { TextosChat } from "@/lib/landing";
 
 type Mensaje = { id: string; direction: "INBOUND" | "OUTBOUND"; content: string };
-
-const SUGERENCIAS = [
-  "Hola, ¿tienen lugar para 2 personas el próximo fin de semana?",
-  "¿Cuánto sale una suite por 3 noches?",
-  "Quiero reservar para 4 personas del 20 al 23 de este mes",
-];
 
 let contador = 0;
 const idLocal = () => `local-${++contador}`;
 
-export default function DemoChat() {
+export default function DemoChat({ t }: { t: TextosChat }) {
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
   const [esperando, setEsperando] = useState(false);
@@ -52,12 +47,12 @@ export default function DemoChat() {
       });
       const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
       if (!res.ok || !data.reply) {
-        setError(data.error ?? "No pude responder. Probá de nuevo en un momento.");
+        setError(data.error ?? t.errorGenerico);
         return;
       }
       setMensajes((m) => [...m, { id: idLocal(), direction: "OUTBOUND", content: data.reply! }]);
     } catch {
-      setError("Se cortó la conexión. Probá de nuevo.");
+      setError(t.errorConexion);
     } finally {
       setEsperando(false);
     }
@@ -81,13 +76,13 @@ export default function DemoChat() {
 
   return (
     <section
-      aria-label="Chat con el agente"
-      className="flex h-[75vh] min-h-[480px] flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900"
+      aria-label={t.hotel}
+      className="flex h-[70vh] min-h-[480px] max-h-[720px] w-full flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900"
     >
       <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
         <div>
-          <p className="font-semibold">Hotel Demo</p>
-          <p className="text-xs text-zinc-500">{esperando ? "escribiendo…" : "Asistente de reservas"}</p>
+          <p className="font-semibold">{t.hotel}</p>
+          <p className="text-xs text-zinc-500">{esperando ? t.escribiendo : t.subtitulo}</p>
         </div>
         {mensajes.length > 0 && (
           <button
@@ -96,7 +91,7 @@ export default function DemoChat() {
             disabled={esperando}
             className="text-xs text-zinc-400 hover:text-white disabled:opacity-50"
           >
-            Empezar de nuevo
+            {t.reiniciar}
           </button>
         )}
       </header>
@@ -104,9 +99,9 @@ export default function DemoChat() {
       <div ref={listaRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {mensajes.length === 0 && !esperando && (
           <div className="space-y-3 py-6 text-center">
-            <p className="text-sm text-zinc-400">Escribí como lo harías por WhatsApp, o probá con:</p>
+            <p className="text-sm text-zinc-400">{t.invitacion}</p>
             <div className="flex flex-col items-center gap-2">
-              {SUGERENCIAS.map((s) => (
+              {t.sugerencias.map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -152,7 +147,7 @@ export default function DemoChat() {
 
       <form onSubmit={onSubmit} className="flex gap-2 border-t border-zinc-800 p-3">
         <label htmlFor="demo-mensaje" className="sr-only">
-          Mensaje
+          {t.etiquetaMensaje}
         </label>
         <input
           id="demo-mensaje"
@@ -160,7 +155,7 @@ export default function DemoChat() {
           onChange={(e) => setTexto(e.target.value)}
           maxLength={500}
           autoComplete="off"
-          placeholder="Escribí tu mensaje…"
+          placeholder={t.placeholder}
           className="flex-1 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-blue-500 focus:outline-none"
         />
         <button
@@ -168,7 +163,7 @@ export default function DemoChat() {
           disabled={esperando || !texto.trim()}
           className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          Enviar
+          {t.enviar}
         </button>
       </form>
     </section>

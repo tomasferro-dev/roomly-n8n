@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { diasDeRetencion } from "@/lib/retencion";
 
@@ -147,9 +148,9 @@ export default async function PrivacidadPage() {
           </p>
         </Seccion>
 
-        <Seccion titulo="Demo web">
+        <Seccion titulo="Chat de demo en la web">
           <p>
-            En <a href="/demo" className="text-zinc-900 underline">/demo</a> se puede
+            En la <Link href="/" className="text-zinc-900 underline">página principal</Link> se puede
             probar el asistente con un hotel ficticio y pagos de prueba. Esa
             conversación queda asociada a un identificador al azar guardado en una
             cookie, no a un teléfono, y se borra junto con las reservas de prueba a
