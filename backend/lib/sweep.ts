@@ -22,6 +22,7 @@ import { prisma } from "./prisma";
 import { reclamarEvento } from "./dedup";
 import { expirePendingPayments } from "@/services/payment.service";
 import { seudonimizarTrazasViejas } from "./retencion";
+import { cerrarEstadiasVencidas } from "@/services/reservation.service";
 
 /** Cada cuánto, como mucho, se permite un barrido oportunista. */
 const VENTANA_MIN = 15;
@@ -52,6 +53,8 @@ export async function barrerSiCorresponde(): Promise<void> {
     // Las trazas con el teléfono en claro se terminan de seudonimizar con el
     // tráfico, sin esperar al cron diario.
     await seudonimizarTrazasViejas();
+    const finalizadas = await cerrarEstadiasVencidas();
+    if (finalizadas > 0) console.log(`[sweep] oportunista: ${finalizadas} estadías finalizadas`);
     if (confirmadas > 0 || vencidas > 0 || huerfanas > 0) {
       console.log(
         `[sweep] oportunista: ${confirmadas} confirmadas por reconciliación, ${vencidas} vencidas, ${huerfanas} huérfanas`

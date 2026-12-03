@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { getReservationChat } from "@/app/dashboard/actions";
+import { formatFechaHora } from "@/lib/fechas";
+import MensajeFormateado from "@/components/MensajeFormateado";
 
 type ChatMessage = {
   id: string;
@@ -9,15 +11,6 @@ type ChatMessage = {
   content: string;
   createdAt: Date | string;
 };
-
-function formatTime(d: Date | string) {
-  return new Date(d).toLocaleString("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 export default function ChatDrawer({
   reservationId,
@@ -111,13 +104,13 @@ export default function ChatDrawer({
                       : "bg-zinc-800 text-zinc-100 rounded-bl-sm"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                  <MensajeFormateado texto={m.content} isBot={isBot} />
                   <p
                     className={`mt-1 text-[10px] ${
                       isBot ? "text-blue-200" : "text-zinc-500"
                     }`}
                   >
-                    {formatTime(m.createdAt)}
+                    {formatFechaHora(m.createdAt)}
                   </p>
                 </div>
               </div>

@@ -4,7 +4,7 @@ Estado del sistema desplegado, y qué hacer cuando algo no anda.
 
 | | |
 |---|---|
-| **URL** | https://roomly-n8n3.vercel.app |
+| **URL** | https://roomly.com.ar |
 | **Hosting** | Vercel, plan Hobby. Root directory: `backend` |
 | **Base de datos** | Neon, `sa-east-1` (São Paulo), con pooling |
 | **Repositorio** | `tomasferro-dev/roomly-n8n`, rama `master` |
@@ -35,7 +35,7 @@ En `developers.facebook.com` → app **n8n hotel 1** → WhatsApp:
 
 | Campo | Valor |
 |---|---|
-| URL de devolución de llamada | `https://roomly-n8n3.vercel.app/api/whatsapp/webhook` |
+| URL de devolución de llamada | `https://roomly.com.ar/api/whatsapp/webhook` |
 | Token de verificación | el de `WHATSAPP_VERIFY_TOKEN` |
 | Campos suscritos | `messages` |
 
@@ -209,7 +209,7 @@ GROUP BY 1 ORDER BY 2 DESC;
 
 ```bash
 curl -H "Authorization: Bearer $CRON_SECRET" \
-  https://roomly-n8n3.vercel.app/api/cron/expire-payments
+  https://roomly.com.ar/api/cron/expire-payments
 ```
 
 ## Lo que costó encontrar

@@ -252,7 +252,8 @@ export async function createReservation(input: CreateReservationInput) {
   }
 
   // 6. Create Google Calendar event (fire-and-forget; failure does NOT abort the reservation)
-  const calendarEventId = await createCalendarEvent({
+  // Las reservas del chat web de demo (canal WEB) no van al calendario real.
+  const calendarEventId = channel === "WEB" ? null : await createCalendarEvent({
     code:       reservation.code,
     guestName:  reservation.guestName ?? reservation.guest.name,
     roomNumber: reservation.room.number,
@@ -477,6 +478,41 @@ export async function cambiarEstado(id: string, accion: AccionDeEstado, performe
     });
     return res;
   });
+}
+
+/**
+ * Las reservas creadas antes de esta fecha no se cierran solas: son la
+ * evidencia de la tesis y tienen que quedar como estaban. Desde acá en
+ * adelante, una estadía con el checkout vencido pasa a CHECKED_OUT
+ * ("Finalizada" en el panel).
+ */
+export const CIERRE_AUTOMATICO_DESDE = new Date("2026-12-04T03:00:00Z"); // 04/12/2026 00:00 en Argentina
+
+/**
+ * Cierra las estadías vencidas: CONFIRMED o CHECKED_IN cuyo checkout ya pasó
+ * en la zona del hotel. Pasa por cambiarEstado, así queda en la auditoría con
+ * performedBy "system". Lo llaman el cron diario y el barrido oportunista.
+ */
+export async function cerrarEstadiasVencidas(): Promise<number> {
+  const candidatas = await prisma.reservation.findMany({
+    where: {
+      status: { in: ["CONFIRMED", "CHECKED_IN"] },
+      createdAt: { gte: CIERRE_AUTOMATICO_DESDE },
+    },
+    select: { id: true, checkOut: true, hotel: { select: { timezone: true } } },
+  });
+
+  let cerradas = 0;
+  for (const r of candidatas) {
+    if (r.checkOut.toISOString().slice(0, 10) >= hoyEnZona(r.hotel.timezone)) continue;
+    try {
+      await cambiarEstado(r.id, "CHECK_OUT", "system");
+      cerradas++;
+    } catch (err) {
+      console.warn(`[reservas] no se pudo cerrar la estadía ${r.id}:`, err);
+    }
+  }
+  return cerradas;
 }
 
 // ─── Query ────────────────────────────────────────────────────────────────────

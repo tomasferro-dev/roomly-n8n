@@ -87,6 +87,7 @@ export type ChatMessage = {
 };
 
 const RML_CODE_RE = /RML-\d{4}/;
+const RML_CODES_RE = /RML-\d{4}/g;
 
 /**
  * Returns the chat for a reservation, delimited by the RML confirmation messages.
@@ -130,6 +131,18 @@ export async function getReservationChat(
     return getReservationChatByTime(reservation.guestId, reservation.createdAt, all);
   }
 
+  // Los mensajes posteriores que nombran SÓLO a esta reserva (el link de pago
+  // rehecho, el aviso de pago acreditado) también le pertenecen. Se corta en el
+  // primer mensaje del bot que nombra otra reserva.
+  let lastIdx = endIdx;
+  for (let i = endIdx + 1; i < all.length; i++) {
+    const m = all[i];
+    if (m.direction !== "OUTBOUND" || !RML_CODE_RE.test(m.content)) continue;
+    const codigos = m.content.match(RML_CODES_RE) ?? [];
+    if (codigos.every((c) => c === reservation.code)) lastIdx = i;
+    else break;
+  }
+
   // Inicio: la confirmación anterior (cualquier RML) antes de endIdx; se excluye.
   let startIdx = -1;
   for (let i = endIdx - 1; i >= 0; i--) {
@@ -139,7 +152,7 @@ export async function getReservationChat(
     }
   }
 
-  return all.slice(startIdx + 1, endIdx + 1);
+  return all.slice(startIdx + 1, lastIdx + 1);
 }
 
 /** Fallback: ventana temporal entre la reserva anterior del mismo guest y esta. */

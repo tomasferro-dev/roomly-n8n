@@ -202,7 +202,7 @@ al `maxDuration` de la función y el dashboard se queda mudo sin avisar.
 
 ## Estado del despliegue
 
-El sistema está en producción en https://roomly-n8n3.vercel.app y el circuito
+El sistema está en producción en https://roomly.com.ar y el circuito
 completo quedó verificado de punta a punta: mensaje de WhatsApp → agente →
 reserva → link de pago → pago acreditado → webhook de Mercado Pago → reserva
 confirmada → aviso al huésped.

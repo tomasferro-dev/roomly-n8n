@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { scheduleHousekeeping } from "./reservation.service";
 import { enviarTexto } from "@/lib/channels/whatsapp";
 import { enviarConfirmacionReserva } from "@/lib/email";
+import { logInteraction } from "@/services/conversation.service";
 import { reclamarEvento } from "@/lib/dedup";
 import { precioDeEstadia, montoAPagar } from "./pricing.service";
 
@@ -389,6 +390,10 @@ export async function notifyPaymentConfirmed(
     // si WhatsApp no está configurado o si el envío por WhatsApp falla.
     await enviarConfirmacionSiHayEmail(res, info);
 
+    // Las reservas del chat web de demo no tienen WhatsApp: el visitante ve la
+    // confirmación preguntándole al agente en el mismo chat.
+    if (res.channel === "WEB") return;
+
     const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
     if (!phoneNumberId) {
       console.warn("[pagos] WHATSAPP_PHONE_NUMBER_ID no configurado; no se avisó al huésped.");
@@ -411,6 +416,12 @@ export async function notifyPaymentConfirmed(
       where: { reservationId },
       data:  { notifiedAt: new Date() },
     });
+
+    // Se guarda en la conversación para que el chat del panel muestre el aviso.
+    // Antes el panel terminaba en el link de pago y la reserva parecía
+    // confirmada sin pagar. Si falla el guardado, el aviso ya salió igual.
+    await logInteraction({ phone: res.guest.phone, botMessage: msg, hotelId: res.hotelId, channel: "WHATSAPP" })
+      .catch((err) => console.warn("[pagos] no se pudo guardar el aviso en la conversación:", err));
   } catch (err) {
     console.error("[pagos] no se pudo avisar del pago acreditado:", err);
   }

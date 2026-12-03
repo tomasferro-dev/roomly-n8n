@@ -8,6 +8,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [verClave, setVerClave] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -15,18 +16,21 @@ export default function LoginPage() {
     setLoading(true);
 
     const fd = new FormData(e.currentTarget);
-    const result = await signIn("credentials", {
-      email: fd.get("email"),
-      password: fd.get("password"),
-      redirect: false,
-    });
-
-    setLoading(false);
-
-    if (result?.error) {
-      setError("Email o contraseña incorrectos");
-    } else {
-      router.push("/dashboard");
+    try {
+      const result = await signIn("credentials", {
+        email: fd.get("email"),
+        password: fd.get("password"),
+        redirect: false,
+      });
+      if (result?.error) {
+        setError("Email o contraseña incorrectos");
+      } else {
+        router.push("/dashboard");
+      }
+    } catch {
+      setError("No se pudo conectar. Probá de nuevo en un momento.");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -38,7 +42,9 @@ export default function LoginPage() {
           <p className="text-zinc-400 text-sm mt-1">Panel de administración</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* method="post": si se envía antes de que hidrate React, el navegador
+            no pone la contraseña en la URL. */}
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm text-zinc-300 mb-1" htmlFor="email">
               Email
@@ -47,6 +53,7 @@ export default function LoginPage() {
               id="email"
               name="email"
               type="email"
+              autoComplete="email"
               required
               className="w-full px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="admin@hotel.com"
@@ -57,18 +64,30 @@ export default function LoginPage() {
             <label className="block text-sm text-zinc-300 mb-1" htmlFor="password">
               Contraseña
             </label>
+            <div className="relative">
             <input
               id="password"
               name="password"
-              type="password"
+              type={verClave ? "text" : "password"}
+              autoComplete="current-password"
               required
-              className="w-full px-3 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-3 pr-16 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               placeholder="••••••••"
             />
+            <button
+              type="button"
+              onClick={() => setVerClave((v) => !v)}
+              aria-label={verClave ? "Ocultar contraseña" : "Mostrar contraseña"}
+              aria-pressed={verClave}
+              className="absolute inset-y-0 right-0 px-3 text-xs text-zinc-400 hover:text-white"
+            >
+              {verClave ? "Ocultar" : "Ver"}
+            </button>
+            </div>
           </div>
 
           {error && (
-            <p className="text-red-400 text-sm text-center">{error}</p>
+            <p role="alert" className="text-red-400 text-sm text-center">{error}</p>
           )}
 
           <button

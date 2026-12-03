@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
 import {
   Table,
   TableBody,
@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import EditableGuestCell from "@/components/dashboard/EditableGuestCell";
 import ChatDrawer from "@/components/dashboard/ChatDrawer";
 import { checkoutReservation, cambiarEstadoReserva } from "@/app/dashboard/actions";
+import { formatFecha, formatFechaHora } from "@/lib/fechas";
 
 type Reservation = {
   id: string;
@@ -38,34 +39,12 @@ type Reservation = {
 const statusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
   CONFIRMED: { label: "Confirmada", variant: "default" },
   CHECKED_IN: { label: "Hospedado", variant: "secondary" },
-  CHECKED_OUT: { label: "Salida", variant: "outline" },
+  CHECKED_OUT: { label: "Finalizada", variant: "outline" },
   CANCELLED: { label: "Cancelada", variant: "destructive" },
   PENDING: { label: "Pendiente", variant: "outline" },
   PENDING_PAYMENT: { label: "Esperando pago", variant: "outline" },
   NO_SHOW: { label: "No presentó", variant: "destructive" },
 };
-
-function formatDate(d: Date) {
-  // Dates come from Prisma as midnight UTC (e.g. 2026-05-27T00:00:00.000Z).
-  // Without timeZone: "UTC", the browser (UTC-3) would render "26/05/2026".
-  return new Date(d).toLocaleDateString("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function formatDateTime(d: Date) {
-  // createdAt is a real instant (not a @db.Date), so show it in local time.
-  return new Date(d).toLocaleString("es-AR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
 
 function nightsBetween(a: Date, b: Date) {
   return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
@@ -100,11 +79,78 @@ function isBeforeCheckIn(checkIn: Date): boolean {
 
 const COLSPAN = 6;
 
+// ─── Pestañas, búsqueda y filtro ─────────────────────────────────────────────
+
+type Pestana = "proximas" | "en_curso" | "pasadas" | "canceladas" | "todas";
+
+const PESTANAS: { id: Pestana; label: string }[] = [
+  { id: "proximas", label: "Próximas" },
+  { id: "en_curso", label: "En curso" },
+  { id: "pasadas", label: "Pasadas" },
+  { id: "canceladas", label: "Canceladas" },
+  { id: "todas", label: "Todas" },
+];
+
+const dia = (d: Date) => new Date(d).toISOString().slice(0, 10);
+
+/**
+ * En qué pestaña cae cada reserva, según el estado y el día del hotel (`hoy`,
+ * YYYY-MM-DD, calculado en el servidor con la zona del hotel).
+ */
+function pestanaDe(r: { status: string; checkIn: Date; checkOut: Date }, hoy: string): Exclude<Pestana, "todas"> {
+  if (r.status === "CANCELLED") return "canceladas";
+  if (r.status === "CHECKED_OUT" || r.status === "NO_SHOW") return "pasadas";
+  if (r.status === "CHECKED_IN") return "en_curso";
+  if (dia(r.checkOut) < hoy) return "pasadas";
+  if (dia(r.checkIn) <= hoy) return "en_curso";
+  return "proximas";
+}
+
+function normalizar(t: string) {
+  return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 export default function ReservationTable({
   reservations,
+  hoy,
 }: {
   reservations: Reservation[];
+  hoy: string;
 }) {
+  const [pestana, setPestana] = useState<Pestana>("proximas");
+  const [busqueda, setBusqueda] = useState("");
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+
+  const conteo = useMemo(() => {
+    const c: Record<Pestana, number> = { proximas: 0, en_curso: 0, pasadas: 0, canceladas: 0, todas: reservations.length };
+    for (const r of reservations) c[pestanaDe(r, hoy)]++;
+    return c;
+  }, [reservations, hoy]);
+
+  const visibles = useMemo(() => {
+    const q = normalizar(busqueda.trim());
+    const lista = reservations.filter((r) => {
+      if (pestana !== "todas" && pestanaDe(r, hoy) !== pestana) return false;
+      // Filtro por fecha: la estadía se superpone con el rango elegido.
+      if (desde && dia(r.checkOut) < desde) return false;
+      if (hasta && dia(r.checkIn) > hasta) return false;
+      if (!q) return true;
+      const texto = normalizar(
+        [r.code, r.guestName ?? "", r.guest.name, r.guest.phone, r.guest.email ?? "", r.room.number].join(" ")
+      );
+      return texto.includes(q);
+    });
+    // Próximas y en curso: la más cercana primero. El resto: la más reciente.
+    const asc = pestana === "proximas" || pestana === "en_curso";
+    return lista.sort((a, b) => {
+      const d = new Date(a.checkIn).getTime() - new Date(b.checkIn).getTime();
+      return asc ? d : -d;
+    });
+  }, [reservations, hoy, pestana, busqueda, desde, hasta]);
+
+  const hayFiltros = busqueda !== "" || desde !== "" || hasta !== "";
+
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [chat, setChat] = useState<{ id: string; title: string } | null>(null);
   const [checkingOutId, setCheckingOutId] = useState<string | null>(null);
@@ -147,6 +193,71 @@ export default function ReservationTable({
 
   return (
     <>
+      <div className="px-6 py-3 border-b border-zinc-800 flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Filtrar reservas" className="flex flex-wrap gap-1">
+          {PESTANAS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={pestana === id}
+              onClick={() => setPestana(id)}
+              className={`text-sm rounded-lg px-3 py-1.5 transition-colors ${
+                pestana === id ? "bg-zinc-700 text-white" : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+              }`}
+            >
+              {label} <span className="text-xs text-zinc-500">{conteo[id]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 ml-auto">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar nombre, código o teléfono"
+            aria-label="Buscar reservas"
+            className="w-64 bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-500"
+          />
+          <label className="text-xs text-zinc-500 flex items-center gap-1">
+            Desde
+            <input
+              type="date"
+              value={desde}
+              onChange={(e) => setDesde(e.target.value)}
+              className="bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-sm text-white [color-scheme:dark]"
+            />
+          </label>
+          <label className="text-xs text-zinc-500 flex items-center gap-1">
+            Hasta
+            <input
+              type="date"
+              value={hasta}
+              onChange={(e) => setHasta(e.target.value)}
+              className="bg-zinc-800 border border-zinc-700 rounded-lg px-2 py-1 text-sm text-white [color-scheme:dark]"
+            />
+          </label>
+          {hayFiltros && (
+            <button
+              type="button"
+              onClick={() => {
+                setBusqueda("");
+                setDesde("");
+                setHasta("");
+              }}
+              className="text-xs text-zinc-400 hover:text-white"
+            >
+              Limpiar
+            </button>
+          )}
+        </div>
+      </div>
+
+      {visibles.length === 0 ? (
+        <div className="text-center py-12 text-zinc-500 text-sm">
+          {hayFiltros ? "Ninguna reserva coincide con la búsqueda." : "No hay reservas en esta pestaña."}
+        </div>
+      ) : (
       <Table>
         <TableHeader>
           <TableRow className="border-zinc-800 hover:bg-transparent">
@@ -159,7 +270,7 @@ export default function ReservationTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {reservations.map((r) => {
+          {visibles.map((r) => {
             const { label, variant } = statusConfig[r.status] ?? {
               label: r.status,
               variant: "outline" as const,
@@ -201,8 +312,8 @@ export default function ReservationTable({
                     />
                   </TableCell>
                   <TableCell>{r.room.number}</TableCell>
-                  <TableCell>{formatDate(r.checkIn)}</TableCell>
-                  <TableCell>{formatDate(r.checkOut)}</TableCell>
+                  <TableCell>{formatFecha(r.checkIn)}</TableCell>
+                  <TableCell>{formatFecha(r.checkOut)}</TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
                       <Badge variant={variant}>{label}</Badge>
@@ -252,7 +363,7 @@ export default function ReservationTable({
                         )}
                         <div>
                           <span className="text-zinc-500">Creada el: </span>
-                          {formatDateTime(r.createdAt)}
+                          {formatFechaHora(r.createdAt)}
                         </div>
                         <div className="ml-auto flex items-center gap-2">
                           {canArrive && (
@@ -317,6 +428,7 @@ export default function ReservationTable({
           })}
         </TableBody>
       </Table>
+      )}
 
       <ChatDrawer
         reservationId={chat?.id ?? null}

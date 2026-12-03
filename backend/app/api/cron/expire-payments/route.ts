@@ -17,6 +17,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { expirePendingPayments } from "@/services/payment.service";
+import { cerrarEstadiasVencidas } from "@/services/reservation.service";
+import { limpiarDemo } from "@/lib/demo";
 import { limpiarEventosViejos } from "@/lib/dedup";
 import { limpiarMarcasDeBarrido } from "@/lib/sweep";
 import { purgarDatosVencidos, seudonimizarTrazasViejas } from "@/lib/retencion";
@@ -47,6 +49,8 @@ export async function GET(req: NextRequest) {
   const inicio = Date.now();
   try {
     const { confirmadas, vencidas, huerfanas } = await expirePendingPayments();
+    const estadiasFinalizadas = await cerrarEstadiasVencidas();
+    const reservasDemoBorradas = await limpiarDemo();
     const eventos = await limpiarEventosViejos();
     const marcas  = await limpiarMarcasDeBarrido();
     const purgados = await purgarDatosVencidos();
@@ -57,6 +61,8 @@ export async function GET(req: NextRequest) {
       reservasConfirmadasPorReconciliacion: confirmadas,
       reservasVencidas: vencidas,
       reservasHuerfanas: huerfanas,
+      estadiasFinalizadas,
+      reservasDemoBorradas,
       eventosPurgados: eventos,
       marcasPurgadas: marcas,
       mensajesPurgados: purgados.mensajes,

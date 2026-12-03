@@ -3,10 +3,12 @@ import { createRatePlan, updateRatePlan, deleteRatePlan } from "../actions";
 import SubmitButton from "@/components/dashboard/SubmitButton";
 import DeleteButton from "@/components/dashboard/DeleteButton";
 import Link from "next/link";
+import { formatFecha } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
-function formatDate(d: Date) {
+/** Valor para <input type="date">, que exige YYYY-MM-DD. */
+function isoDate(d: Date) {
   return d.toISOString().split("T")[0];
 }
 
@@ -85,7 +87,7 @@ export default async function TarifasPage() {
                   <div className="flex-1">
                     <span className="font-medium">{plan.name}</span>
                     <div className="text-xs text-zinc-500 mt-0.5">
-                      {plan.type.name} · {formatDate(plan.validFrom)} → {formatDate(plan.validTo)}
+                      {plan.type.name} · {formatFecha(plan.validFrom)} → {formatFecha(plan.validTo)}
                       {plan.minNights > 1 && ` · mín ${plan.minNights} noches`}
                     </div>
                   </div>
@@ -136,7 +138,7 @@ export default async function TarifasPage() {
                       <input
                         name="validFrom"
                         type="date"
-                        defaultValue={formatDate(plan.validFrom)}
+                        defaultValue={isoDate(plan.validFrom)}
                         required
                         className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
                       />
@@ -146,7 +148,7 @@ export default async function TarifasPage() {
                       <input
                         name="validTo"
                         type="date"
-                        defaultValue={formatDate(plan.validTo)}
+                        defaultValue={isoDate(plan.validTo)}
                         required
                         className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"
                       />

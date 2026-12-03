@@ -44,7 +44,20 @@ export async function updateHotel(id: string, data: FormData): Promise<void> {
     throw new Error(firstZodError(parsed.error));
   }
 
-  await prisma.hotel.update({ where: { id }, data: parsed.data });
+  // Dirección, teléfono y email son opcionales: dejarlos vacíos en el
+  // formulario los borra. Antes un campo vacío se ignoraba y no había forma de
+  // sacar un dato desde el panel; el agente seguía mandándoselo al huésped.
+  const vaciar = (campo: string) =>
+    data.has(campo) && String(data.get(campo) ?? "").trim() === "" ? null : undefined;
+  await prisma.hotel.update({
+    where: { id },
+    data: {
+      ...parsed.data,
+      address: parsed.data.address ?? vaciar("address"),
+      phone: parsed.data.phone ?? vaciar("phone"),
+      email: parsed.data.email ?? vaciar("email"),
+    },
+  });
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/configuracion");
 }

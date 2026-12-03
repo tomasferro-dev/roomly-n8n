@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  */
 
 export const metadata: Metadata = {
-  title: "Política de privacidad — Roomly",
+  title: "Política de privacidad",
   description: "Cómo Roomly trata los datos de quienes reservan por WhatsApp.",
 };
 
@@ -35,7 +35,8 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 export default async function PrivacidadPage() {
-  const hotel = await prisma.hotel.findFirst({ select: { name: true, email: true } });
+  // El más antiguo es el hotel real; el "Hotel Demo" del chat web se crea después.
+  const hotel = await prisma.hotel.findFirst({ orderBy: { createdAt: "asc" }, select: { name: true, email: true } });
   const contacto = process.env.PRIVACY_CONTACT_EMAIL?.trim() || hotel?.email || null;
   const dias = diasDeRetencion();
 
@@ -117,21 +118,25 @@ export default async function PrivacidadPage() {
             términos de la Ley 25.326 de Protección de Datos Personales.
           </p>
           <p>
-            Para hacerlo, enviá un email
             {contacto ? (
               <>
-                {" "}a{" "}
+                Para hacerlo, enviá un email a{" "}
                 <a href={`mailto:${contacto}`} className="text-zinc-900 underline">
                   {contacto}
-                </a>
+                </a>{" "}
+                indicando el número de WhatsApp con el que reservaste.
               </>
             ) : (
-              <> al hotel</>
+              // Sin email de contacto cargado, el único canal es el mismo chat:
+              // el personal lo lee desde el panel.
+              <>
+                Para hacerlo, escribí tu pedido en el mismo chat de WhatsApp con el
+                que reservaste.
+              </>
             )}{" "}
-            indicando el número de WhatsApp con el que reservaste. El pedido lo
-            atiende el personal del hotel; el asistente de WhatsApp no procesa estos
-            pedidos. Si tenés una reserva con pago pendiente o en curso, algunos
-            datos pueden conservarse hasta cerrarla.
+            El pedido lo atiende el personal del hotel; el asistente de WhatsApp no
+            procesa estos pedidos. Si tenés una reserva con pago pendiente o en
+            curso, algunos datos pueden conservarse hasta cerrarla.
           </p>
           <p className="text-sm text-zinc-500">
             La Agencia de Acceso a la Información Pública, en su carácter de Órgano
@@ -139,6 +144,16 @@ export default async function PrivacidadPage() {
             denuncias y reclamos que interpongan quienes resulten afectados en sus
             derechos por incumplimiento de las normas vigentes en materia de
             protección de datos personales.
+          </p>
+        </Seccion>
+
+        <Seccion titulo="Demo web">
+          <p>
+            En <a href="/demo" className="text-zinc-900 underline">/demo</a> se puede
+            probar el asistente con un hotel ficticio y pagos de prueba. Esa
+            conversación queda asociada a un identificador al azar guardado en una
+            cookie, no a un teléfono, y se borra junto con las reservas de prueba a
+            las 24 horas.
           </p>
         </Seccion>
 

@@ -4,7 +4,7 @@ Bot de WhatsApp que gestiona reservas de hotel: consulta disponibilidad, arma la
 reserva, cobra por Mercado Pago y confirma. Todo corre dentro de una única
 aplicación Next.js.
 
-**En producción:** https://roomly-n8n3.vercel.app — ver
+**En producción:** https://roomly.com.ar — ver
 [`docs/PRODUCCION.md`](docs/PRODUCCION.md) para el estado del despliegue, los
 límites actuales y cómo diagnosticar problemas.
 
@@ -33,6 +33,7 @@ WhatsApp
    │                       (Meta corta a los ~20 s)
    └─ after() ──► agente Gemini
                     ├── consultar_habitaciones ──┐
+                    ├── proponer_reserva         │
                     ├── crear_reserva            │
                     ├── consultar_reserva        ├──► services ──► PostgreSQL
                     ├── modificar_reserva        │                     │

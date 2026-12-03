@@ -3,6 +3,12 @@ import { redirect } from "next/navigation";
 import NavLink from "@/components/dashboard/NavLink";
 import LiveUpdates from "@/components/dashboard/LiveUpdates";
 import { signOut } from "@/auth";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Panel",
+  robots: { index: false, follow: false },
+};
 
 export default async function DashboardLayout({
   children,
@@ -49,7 +55,7 @@ export default async function DashboardLayout({
 
       <main className="max-w-7xl mx-auto px-4 py-8">{children}</main>
 
-      {/* SSE listener — updates the dashboard in real time when reservations change */}
+      {/* Sondeo cada 10 s: refresca el panel cuando cambian las reservas */}
       <LiveUpdates />
     </div>
   );

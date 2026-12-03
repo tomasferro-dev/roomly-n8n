@@ -1,14 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import RoomGrid from "@/components/dashboard/RoomGrid";
 import { getRoomStatusGrid } from "@/services/availability.service";
+import { formatFecha, hoyISO, sumarDias, ZONA_HOTEL } from "@/lib/fechas";
 
 export const dynamic = "force-dynamic";
 
 export default async function RoomsPage() {
   const hotel = await prisma.hotel.findFirst({ orderBy: { createdAt: "asc" } });
 
-  const today = new Date().toISOString().split("T")[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+  // "Hoy" es el día del hotel: con toISOString() era el de UTC, y desde las
+  // 21 h de Argentina la grilla mostraba el día siguiente.
+  const today = hoyISO(hotel?.timezone ?? ZONA_HOTEL);
+  const tomorrow = sumarDias(today, 1);
 
   // Ventana de HOY: una habitación está "ocupada" solo si hay alguien
   // hospedado esta noche (check-in ≤ hoy < check-out).
@@ -22,7 +25,7 @@ export default async function RoomsPage() {
       <div>
         <h1 className="text-2xl font-bold">Habitaciones</h1>
         <p className="text-zinc-400 text-sm mt-1">
-          Estado actual · hoy ({today})
+          Estado actual · hoy ({formatFecha(today)})
         </p>
       </div>
 
